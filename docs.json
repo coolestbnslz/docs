@@ -1,122 +1,716 @@
 {
-  "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
-  "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Flit Client API",
+    "description": "REST API for Flit client operations including order creation, cancellation, serviceability checks, delivery photo uploads, and rider tracking.\n\n## Authentication\nAll endpoints require Basic Authentication using client email and password.\n\n## Base URL\nProduction: `https://flit-core-backend-production.up.railway.app/clients`",
+    "version": "1.0.0",
+    "contact": {
+      "email": "api-support@flit.com"
+    },
+    "license": {
+      "name": "Proprietary",
+      "url": "https://flit.com/license"
+    }
   },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "tabs": [
-      {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Getting started",
-            "pages": [
-              "index",
-              "quickstart",
-              "development"
-            ]
-          },
-          {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
-            ]
+  "servers": [
+    {
+      "url": "https://flit-core-backend-production.up.railway.app/clients",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost:3000/clients",
+      "description": "Development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Orders",
+      "description": "Order management operations"
+    },
+    {
+      "name": "Pricing",
+      "description": "Price calculation and serviceability"
+    },
+    {
+      "name": "Tracking",
+      "description": "Real-time rider tracking"
+    }
+  ],
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
+  "paths": {
+    "/serviceability": {
+      "post": {
+        "tags": ["Pricing"],
+        "summary": "Check Serviceability and Calculate Price",
+        "description": "Check if delivery service is available between pickup and drop locations. Returns distance, duration, and detailed pricing breakdown including all charges.",
+        "operationId": "checkServiceability",
+        "security": [{"basicAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pickupLocation", "dropLocation", "weight"],
+                "properties": {
+                  "pickupLocation": {
+                    "type": "object",
+                    "required": ["latitude", "longitude"],
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 12.9352,
+                        "description": "Pickup location latitude"
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 77.6245,
+                        "description": "Pickup location longitude"
+                      }
+                    }
+                  },
+                  "dropLocation": {
+                    "type": "object",
+                    "required": ["latitude", "longitude"],
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 12.9716,
+                        "description": "Drop location latitude"
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 77.5946,
+                        "description": "Drop location longitude"
+                      }
+                    }
+                  },
+                  "weight": {
+                    "type": "number",
+                    "format": "double",
+                    "minimum": 0.1,
+                    "example": 2.5,
+                    "description": "Package weight in kilograms"
+                  },
+                  "orderAmount": {
+                    "type": "number",
+                    "format": "double",
+                    "minimum": 0,
+                    "example": 500,
+                    "description": "Order value in INR (optional, default 0)"
+                  }
+                }
+              },
+              "examples": {
+                "basic": {
+                  "summary": "Basic serviceability check",
+                  "value": {
+                    "pickupLocation": {
+                      "latitude": 12.9352,
+                      "longitude": 77.6245
+                    },
+                    "dropLocation": {
+                      "latitude": 12.9716,
+                      "longitude": 77.5946
+                    },
+                    "weight": 2.5,
+                    "orderAmount": 500
+                  }
+                }
+              }
+            }
           }
-        ]
-      },
-      {
-        "tab": "API reference",
-        "groups": [
-          {
-            "group": "API documentation",
-            "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
-            ]
-          }
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
         },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
+        "responses": {
+          "200": {
+            "description": "Serviceability checked successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Serviceability checked successfully"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "serviceable": {"type": "boolean", "example": true},
+                        "distance": {"type": "number", "format": "double", "example": 5.2, "description": "Distance in kilometers"},
+                        "duration": {"type": "number", "format": "integer", "example": 25, "description": "Estimated duration in minutes"},
+                        "pricing": {
+                          "type": "object",
+                          "properties": {
+                            "totalPrice": {"type": "number", "format": "double", "example": 75.50, "description": "Total price before taxes"},
+                            "grandTotal": {"type": "number", "format": "double", "example": 85.00, "description": "Final amount including all charges"},
+                            "fareBreakup": {
+                              "type": "object",
+                              "properties": {
+                                "distance_charges": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {"type": "number", "example": 50.00},
+                                    "km": {"type": "number", "example": 5.2}
+                                  }
+                                },
+                                "weight_charges": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {"type": "number", "example": 15.00},
+                                    "kg": {"type": "number", "example": 2.5}
+                                  }
+                                },
+                                "platform_fee": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {"type": "number", "example": 10.00}
+                                  }
+                                },
+                                "handling_fee": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {"type": "number", "example": 5.00}
+                                  }
+                                },
+                                "gst": {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {"type": "number", "example": 5.00},
+                                    "percentage": {"type": "number", "example": 5}
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "invalidLocation": {
+                    "summary": "Invalid location coordinates",
+                    "value": {
+                      "success": false,
+                      "message": "Invalid pickup or drop location coordinates",
+                      "reason": "INVALID_LOCATIONS"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/UnauthorizedError"},
+          "500": {"$ref": "#/components/responses/InternalServerError"}
         }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
       }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+    },
+    "/create-order": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Create New Order",
+        "description": "Create a new delivery order.\n\n**Important Notes:**\n- For dashboard orders (platform: \"dashboard\"), sufficient wallet balance is required\n- Wallet balance will be deducted when rider picks up the order\n- Order creation will fail if wallet balance is insufficient (≤ 0)",
+        "operationId": "createOrder",
+        "security": [{"basicAuth": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pickupLocation", "dropLocation", "item_description", "weight", "payment_method", "payment_collect_point"],
+                "properties": {
+                  "pickupLocation": {
+                    "type": "object",
+                    "required": ["latitude", "longitude", "address", "name", "phone", "pin"],
+                    "properties": {
+                      "latitude": {"type": "number", "format": "double", "example": 12.9352},
+                      "longitude": {"type": "number", "format": "double", "example": 77.6245},
+                      "address": {"type": "string", "example": "123 Koramangala, Bangalore, Karnataka 560095"},
+                      "name": {"type": "string", "example": "John Doe", "description": "Pickup contact person name"},
+                      "phone": {"type": "string", "pattern": "^\\+91[0-9]{10}$", "example": "+919876543210", "description": "Pickup contact phone number"},
+                      "pin": {"type": "string", "pattern": "^[0-9]{4}$", "example": "1234", "description": "4-digit pickup verification PIN"}
+                    }
+                  },
+                  "dropLocation": {
+                    "type": "object",
+                    "required": ["latitude", "longitude", "address", "name", "phone", "pin"],
+                    "properties": {
+                      "latitude": {"type": "number", "format": "double", "example": 12.9716},
+                      "longitude": {"type": "number", "format": "double", "example": 77.5946},
+                      "address": {"type": "string", "example": "456 Indiranagar, Bangalore, Karnataka 560038"},
+                      "name": {"type": "string", "example": "Jane Smith", "description": "Drop contact person name"},
+                      "phone": {"type": "string", "pattern": "^\\+91[0-9]{10}$", "example": "+919876543211", "description": "Drop contact phone number"},
+                      "pin": {"type": "string", "pattern": "^[0-9]{4}$", "example": "5678", "description": "4-digit drop verification PIN"}
+                    }
+                  },
+                  "item_description": {
+                    "type": "string",
+                    "enum": ["food items", "fruit items", "stationary", "files", "tiffin boxes", "gifts", "groceries", "others"],
+                    "example": "food items",
+                    "description": "Category of items being delivered"
+                  },
+                  "weight": {"type": "number", "format": "double", "minimum": 0.1, "example": 2.5, "description": "Package weight in kilograms"},
+                  "payment_method": {"type": "string", "enum": ["cash", "prepaid"], "example": "cash", "description": "Payment method for the order"},
+                  "payment_collect_point": {"type": "string", "enum": ["pickup", "drop"], "example": "pickup", "description": "Where to collect payment from"},
+                  "order_amount": {"type": "number", "format": "double", "minimum": 0, "default": 0, "example": 500, "description": "Order value in INR (optional)"},
+                  "platform": {"type": "string", "enum": ["dashboard", "mobile", "api"], "default": "api", "example": "dashboard", "description": "Platform from which order is created (affects wallet deduction)"}
+                }
+              },
+              "examples": {
+                "dashboardOrder": {
+                  "summary": "Dashboard order (requires wallet balance)",
+                  "value": {
+                    "pickupLocation": {
+                      "latitude": 12.9352,
+                      "longitude": 77.6245,
+                      "address": "123 Koramangala, Bangalore, Karnataka 560095",
+                      "name": "John Doe",
+                      "phone": "+919876543210",
+                      "pin": "1234"
+                    },
+                    "dropLocation": {
+                      "latitude": 12.9716,
+                      "longitude": 77.5946,
+                      "address": "456 Indiranagar, Bangalore, Karnataka 560038",
+                      "name": "Jane Smith",
+                      "phone": "+919876543211",
+                      "pin": "5678"
+                    },
+                    "item_description": "food items",
+                    "weight": 2.5,
+                    "payment_method": "cash",
+                    "payment_collect_point": "pickup",
+                    "order_amount": 500,
+                    "platform": "dashboard"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Order created successfully"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {"$ref": "#/components/schemas/Order"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input or insufficient balance",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "insufficientBalance": {
+                    "summary": "Insufficient wallet balance",
+                    "value": {
+                      "success": false,
+                      "message": "Insufficient wallet balance. Please add money to your wallet to create orders.",
+                      "reason": "INSUFFICIENT_WALLET_BALANCE"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/UnauthorizedError"},
+          "500": {"$ref": "#/components/responses/InternalServerError"}
+        }
+      }
+    },
+    "/cancel-order/{orderId}": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Cancel Order",
+        "description": "Cancel an existing order. Orders can only be cancelled when in specific statuses: `pending` or `accepted`. Orders cannot be cancelled after pickup has been verified.",
+        "operationId": "cancelOrder",
+        "security": [{"basicAuth": []}],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "MongoDB ObjectId of the order to cancel",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {"type": "string", "example": "Customer changed plans", "description": "Optional cancellation reason"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order cancelled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Order cancelled successfully"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderId": {"type": "string", "example": "507f1f77bcf86cd799439011"},
+                        "status": {"type": "string", "example": "cancelled"}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Order cannot be cancelled",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "invalidStatus": {
+                    "summary": "Invalid order status for cancellation",
+                    "value": {
+                      "success": false,
+                      "message": "Order cannot be cancelled in current status",
+                      "reason": "INVALID_STATUS"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/UnauthorizedError"},
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "example": {
+                  "success": false,
+                  "message": "Order not found",
+                  "reason": "ORDER_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {"$ref": "#/components/responses/InternalServerError"}
+        }
+      }
+    },
+    "/orders/{orderId}/delivery-photo": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Upload Delivery Photo",
+        "description": "Upload a delivery photo for an order after it has been delivered. Order must be in `delivered` status. Supported formats: JPEG, PNG. Maximum file size: 10MB.",
+        "operationId": "uploadDeliveryPhoto",
+        "security": [{"basicAuth": []}],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "description": "MongoDB ObjectId of the delivered order",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "example": "507f1f77bcf86cd799439011"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["deliveryPhoto"],
+                "properties": {
+                  "deliveryPhoto": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Image file (JPEG or PNG, max 10MB)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delivery photo uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Delivery photo uploaded successfully"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderId": {"type": "string", "example": "507f1f77bcf86cd799439011"},
+                        "deliveryPhoto": {
+                          "type": "string",
+                          "format": "uri",
+                          "example": "https://s3.amazonaws.com/flit-bucket/delivery-photos/507f1f77bcf86cd799439011-1234567890.jpg",
+                          "description": "S3 URL of the uploaded photo"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid order status or no file provided",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "invalidStatus": {
+                    "summary": "Order not in delivered status",
+                    "value": {
+                      "success": false,
+                      "message": "Can only upload delivery photo for delivered orders",
+                      "reason": "INVALID_ORDER_STATUS"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/UnauthorizedError"},
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "example": {
+                  "success": false,
+                  "message": "Order not found",
+                  "reason": "ORDER_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {"$ref": "#/components/responses/InternalServerError"}
+        }
+      }
+    },
+    "/rider-location/{riderId}": {
+      "get": {
+        "tags": ["Tracking"],
+        "summary": "Get Rider Real-time Location",
+        "description": "Retrieve real-time location and details of a rider. Location data is updated in real-time from rider's mobile app.",
+        "operationId": "getRiderLocation",
+        "security": [{"basicAuth": []}],
+        "parameters": [
+          {
+            "name": "riderId",
+            "in": "path",
+            "required": true,
+            "description": "MongoDB ObjectId of the rider",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "example": "507f1f77bcf86cd799439012"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rider location retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Rider location retrieved successfully"},
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "riderId": {"type": "string", "example": "507f1f77bcf86cd799439012"},
+                        "location": {
+                          "type": "object",
+                          "properties": {
+                            "latitude": {"type": "number", "format": "double", "example": 12.9400},
+                            "longitude": {"type": "number", "format": "double", "example": 77.6100},
+                            "timestamp": {"type": "string", "format": "date-time", "example": "2024-01-15T10:45:00.000Z", "description": "When location was last updated"}
+                          }
+                        },
+                        "isOnline": {"type": "boolean", "example": true, "description": "Whether rider is currently online"},
+                        "personalDetails": {
+                          "type": "object",
+                          "properties": {
+                            "name": {"type": "string", "example": "Ramesh Kumar"}
+                          }
+                        },
+                        "phone": {"type": "string", "example": "+919876543212"},
+                        "vehicleDetails": {
+                          "type": "object",
+                          "properties": {
+                            "type": {"type": "string", "example": "bike", "enum": ["bike", "scooter", "bicycle"]},
+                            "number": {"type": "string", "example": "KA01AB1234", "description": "Vehicle registration number"}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/UnauthorizedError"},
+          "404": {
+            "description": "Rider not found or location unavailable",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/Error"},
+                "examples": {
+                  "riderNotFound": {
+                    "summary": "Rider not found",
+                    "value": {
+                      "success": false,
+                      "message": "Rider not found",
+                      "reason": "RIDER_NOT_FOUND"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {"$ref": "#/components/responses/InternalServerError"}
+        }
+      }
     }
   },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Basic Authentication using client email and password.\n\nFormat: `Authorization: Basic base64(email:password)`"
+      }
+    },
+    "schemas": {
+      "Order": {
+        "type": "object",
+        "properties": {
+          "_id": {"type": "string", "example": "507f1f77bcf86cd799439011"},
+          "orderId": {"type": "string", "example": "FLT-2024-00001", "description": "Human-readable order number"},
+          "status": {
+            "type": "string",
+            "enum": ["pending", "accepted", "arrived_pickup", "pickup_verified", "picked", "arrived_drop", "drop_verified", "delivered", "cancelled"],
+            "example": "pending"
+          },
+          "pickupLocation": {
+            "type": "object",
+            "properties": {
+              "address": {"type": "string", "example": "123 Koramangala, Bangalore"},
+              "name": {"type": "string", "example": "John Doe"},
+              "phone": {"type": "string", "example": "+919876543210"},
+              "latitude": {"type": "number", "example": 12.9352},
+              "longitude": {"type": "number", "example": 77.6245}
+            }
+          },
+          "dropLocation": {
+            "type": "object",
+            "properties": {
+              "address": {"type": "string", "example": "456 Indiranagar, Bangalore"},
+              "name": {"type": "string", "example": "Jane Smith"},
+              "phone": {"type": "string", "example": "+919876543211"},
+              "latitude": {"type": "number", "example": 12.9716},
+              "longitude": {"type": "number", "example": 77.5946}
+            }
+          },
+          "itemDescription": {"type": "string", "example": "food items"},
+          "grandTotal": {"type": "number", "format": "double", "example": 85.00, "description": "Final total amount including all charges"},
+          "paymentMethod": {"type": "string", "enum": ["cash", "prepaid"], "example": "cash"},
+          "createdAt": {"type": "string", "format": "date-time", "example": "2024-01-15T10:30:00.000Z"},
+          "deliveryPhoto": {"type": "string", "format": "uri", "nullable": true, "example": "https://s3.amazonaws.com/flit-bucket/delivery-photos/507f1f77bcf86cd799439011.jpg"}
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": {"type": "boolean", "example": false},
+          "message": {"type": "string", "example": "Error message describing what went wrong"},
+          "reason": {"type": "string", "example": "ERROR_CODE", "description": "Machine-readable error code"}
+        }
+      }
+    },
+    "responses": {
+      "UnauthorizedError": {
+        "description": "Authentication credentials are missing or invalid",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "success": false,
+              "message": "Invalid credentials",
+              "reason": "INVALID_CREDENTIALS"
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"},
+            "example": {
+              "success": false,
+              "message": "An unexpected error occurred",
+              "reason": "INTERNAL_SERVER_ERROR"
+            }
+          }
+        }
+      }
     }
   }
 }
+
